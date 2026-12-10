@@ -126,6 +126,22 @@
     D3KeyConfig *config = [D3KeyConfig defaultKeyConfig];
     XCTAssertTrue(config.antiDisturbanceEnabled);
     XCTAssertNotNil(config.selectedResolution);
+    
+    CGRect fhd = CGRectMake(0, 0, 1920, 1080);
+    // 하단 액션바
+    XCTAssertTrue([D3DeadzoneFilter isPoint:CGPointMake(960, 950) inUIDeadzoneForScreenBounds:fhd resolutionMode:@"1920 x 1080 (FHD)"]);
+    // 우측 상단 미니맵
+    XCTAssertTrue([D3DeadzoneFilter isPoint:CGPointMake(1800, 100) inUIDeadzoneForScreenBounds:fhd resolutionMode:@"1920 x 1080 (FHD)"]);
+    // 좌측 상단 파티원 목록 (좌측 16% 폭, 상단 45% 높이)
+    XCTAssertTrue([D3DeadzoneFilter isPoint:CGPointMake(150, 200) inUIDeadzoneForScreenBounds:fhd resolutionMode:@"1920 x 1080 (FHD)"]);
+    // 파티원 목록 우측 바깥 / 하단 바깥 / 화면 중앙은 플레이 가능 영역
+    XCTAssertFalse([D3DeadzoneFilter isPoint:CGPointMake(360, 200) inUIDeadzoneForScreenBounds:fhd resolutionMode:@"1920 x 1080 (FHD)"]);
+    XCTAssertFalse([D3DeadzoneFilter isPoint:CGPointMake(150, 600) inUIDeadzoneForScreenBounds:fhd resolutionMode:@"1920 x 1080 (FHD)"]);
+    XCTAssertFalse([D3DeadzoneFilter isPoint:CGPointMake(960, 540) inUIDeadzoneForScreenBounds:fhd resolutionMode:@"1920 x 1080 (FHD)"]);
+    // 멀티 모니터 오프셋
+    CGRect second = CGRectMake(-1920, -200, 1920, 1080);
+    XCTAssertTrue([D3DeadzoneFilter isPoint:CGPointMake(-1770, 0) inUIDeadzoneForScreenBounds:second resolutionMode:@"1920 x 1080 (FHD)"]);
+    XCTAssertFalse([D3DeadzoneFilter isPoint:CGPointMake(-960, 440) inUIDeadzoneForScreenBounds:second resolutionMode:@"1920 x 1080 (FHD)"]);
 }
 
 - (void)testSpecialKeysAndSingleRepeat {
@@ -647,6 +663,54 @@
     // Cleanup
     [[NSNotificationCenter defaultCenter] removeObserver:observer];
     manager.languageMode = originalMode;
+}
+
+- (void)testActionTriggerConfigAndUIIntegration {
+    D3KeyConfig *config = [D3KeyConfig defaultKeyConfig];
+    config.actionTriggerEnabled = YES;
+    config.actionTriggerKey = [D3InputKey keyWithMouseButton:kCGMouseButtonRight];
+    [config setActionTriggerSkillSelected:NO atIndex:1];
+    [config setActionTriggerSkillSelected:YES atIndex:2];
+    [config setActionTriggerSkillSelected:YES atIndex:3];
+    [config setActionTriggerSkillSelected:NO atIndex:4];
+    config.actionTriggerRepeatCount = 7;
+    config.actionTriggerIntervalMs = 80;
+    
+    // 1. Dictionary 직렬화/역직렬화
+    NSDictionary *dict = [config toDictionary];
+    D3KeyConfig *restored = [D3KeyConfig fromDictionary:dict];
+    XCTAssertTrue(restored.actionTriggerEnabled);
+    XCTAssertTrue([restored.actionTriggerKey isEqualToInputKey:[D3InputKey keyWithMouseButton:kCGMouseButtonRight]]);
+    XCTAssertFalse([restored actionTriggerSkillSelectedAtIndex:1]);
+    XCTAssertTrue([restored actionTriggerSkillSelectedAtIndex:2]);
+    XCTAssertTrue([restored actionTriggerSkillSelectedAtIndex:3]);
+    XCTAssertFalse([restored actionTriggerSkillSelectedAtIndex:4]);
+    XCTAssertEqual(restored.actionTriggerRepeatCount, (NSUInteger)7);
+    XCTAssertEqual(restored.actionTriggerIntervalMs, (NSUInteger)80);
+    
+    // 2. 범위 보정 및 좌클릭 트리거 방지
+    restored.actionTriggerRepeatCount = 99;
+    restored.actionTriggerIntervalMs = 5;
+    restored.actionTriggerKey = [D3InputKey keyWithMouseButton:kCGMouseButtonLeft];
+    [restored sanitize];
+    XCTAssertEqual(restored.actionTriggerRepeatCount, (NSUInteger)10);
+    XCTAssertEqual(restored.actionTriggerIntervalMs, (NSUInteger)100);
+    XCTAssertTrue([restored.actionTriggerKey isEmpty]);
+    
+    // 3. UI 라운드트립 검증
+    MainWindowController *controller = [[MainWindowController alloc] initWithWindowNibName:@"MainMenu"];
+    (void)controller.window;
+    [controller setFieldValues:config];
+    D3KeyConfig *readBack = [controller getFieldValues];
+    XCTAssertTrue(readBack.actionTriggerEnabled);
+    XCTAssertTrue([readBack.actionTriggerKey isEqualToInputKey:[D3InputKey keyWithMouseButton:kCGMouseButtonRight]]);
+    XCTAssertFalse([readBack actionTriggerSkillSelectedAtIndex:1]);
+    XCTAssertTrue([readBack actionTriggerSkillSelectedAtIndex:2]);
+    XCTAssertTrue([readBack actionTriggerSkillSelectedAtIndex:3]);
+    XCTAssertFalse([readBack actionTriggerSkillSelectedAtIndex:4]);
+    XCTAssertEqual(readBack.actionTriggerRepeatCount, (NSUInteger)7);
+    XCTAssertEqual(readBack.actionTriggerIntervalMs, (NSUInteger)80);
+    [controller close];
 }
 
 @end

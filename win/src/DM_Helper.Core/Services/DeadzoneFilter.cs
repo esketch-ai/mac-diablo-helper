@@ -77,6 +77,11 @@ public static class DeadzoneFilter
         var miniMapEndY = h * 0.22;
         if (relX >= miniMapStartX && relY <= miniMapEndY) return true;
 
+        // ---- 3. Party member list, top left (Diablo 4 / 3 party frames) ----
+        var partyListEndX = w * 0.16;
+        var partyListEndY = h * 0.45;
+        if (relX >= 0 && relX <= partyListEndX && relY >= 0 && relY <= partyListEndY) return true;
+
         return false;
     }
 

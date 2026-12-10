@@ -35,8 +35,13 @@
     CGGetDisplaysWithPoint(cursorLoc, 1, &matchingDisplay, &displayCount);
     
     CGRect screenBounds = CGDisplayBounds(matchingDisplay);
+    return [self isPoint:cursorLoc inUIDeadzoneForScreenBounds:screenBounds resolutionMode:resolutionMode];
+}
+
++ (BOOL)isPoint:(CGPoint)cursorLoc inUIDeadzoneForScreenBounds:(CGRect)screenBounds resolutionMode:(NSString *)resolutionMode {
     CGFloat screenW = screenBounds.size.width;
     CGFloat screenH = screenBounds.size.height;
+    if (screenW <= 0 || screenH <= 0) return NO;
     
     // 해당 디스플레이 내 상대 좌표 계산 (0,0 ~ screenW, screenH)
     CGFloat relX = cursorLoc.x - screenBounds.origin.x;
@@ -73,10 +78,17 @@
         }
     }
     
-    // 2. 우측 상단 미니맵 영역 (D3: 우측 상단 15% 폭, 22% 높이)
+    // 2. 우측 상단 미니맵 영역 (우측 상단 15% 폭, 22% 높이)
     CGFloat miniMapStartX = screenW * 0.85;
     CGFloat miniMapEndY = screenH * 0.22;
     if (relX >= miniMapStartX && relY <= miniMapEndY) {
+        return YES;
+    }
+    
+    // 3. 좌측 상단 파티원 목록 영역 (디아블로4/3 파티 프레임: 좌측 16% 폭, 상단 45% 높이)
+    CGFloat partyListEndX = screenW * 0.16;
+    CGFloat partyListEndY = screenH * 0.45;
+    if (relX >= 0 && relX <= partyListEndX && relY >= 0 && relY <= partyListEndY) {
         return YES;
     }
     

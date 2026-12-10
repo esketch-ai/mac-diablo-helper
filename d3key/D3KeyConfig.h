@@ -113,6 +113,13 @@
 @property (nonatomic, assign) NSUInteger comboSpenderCount;
 @property (nonatomic, assign) NSUInteger comboInterval;
 
+// 11. 액션 연동 실행 (트리거 버튼 클릭 시 선택된 기술 1~4번을 지정 횟수(1~10회)만큼 반드시 실행)
+@property (nonatomic, assign) BOOL actionTriggerEnabled;
+@property (nonatomic, strong) D3InputKey *actionTriggerKey;
+@property (nonatomic, assign) NSUInteger actionTriggerSkillMask; // bit 0..3 = 기술 1..4
+@property (nonatomic, assign) NSUInteger actionTriggerRepeatCount; // 1 ~ 10
+@property (nonatomic, assign) NSUInteger actionTriggerIntervalMs;  // ms (기본 100ms)
+
 // 레거시 호환 프로퍼티
 @property (nonatomic, assign) CGKeyCode startKey;
 @property (nonatomic, assign) CGKeyCode stopKey1;
@@ -158,6 +165,9 @@
 
 - (D3OpenerStep *)openerStepAtIndex:(NSInteger)index;
 - (void)setOpenerStep:(D3OpenerStep *)step atIndex:(NSInteger)index;
+
+- (BOOL)actionTriggerSkillSelectedAtIndex:(NSInteger)index;
+- (void)setActionTriggerSkillSelected:(BOOL)selected atIndex:(NSInteger)index;
 
 - (D3InputKey *)specialKeyAtIndex:(NSInteger)index;
 - (BOOL)specialKeyCooldownAtIndex:(NSInteger)index;

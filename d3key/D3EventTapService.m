@@ -92,8 +92,8 @@ static CGEventRef eventTapCallback(CGEventTapProxy proxy, CGEventType type, CGEv
         CGEventTapEnable(_eventTap, true);
     }
     
-    // NSEvent 글로벌 모니터 추가 (전체화면 게임 및 Wine/CrossOver 환경에서 완벽한 단축키 수신 보장)
-    if (!_globalEventMonitor) {
+    // CGEventTap 생성 실패 시에만 NSEvent 글로벌 모니터를 폴백으로 등록 (이중 수신 방지)
+    if (!_eventTap && !_globalEventMonitor) {
         __weak typeof(self) weakSelf = self;
         _globalEventMonitor = [NSEvent addGlobalMonitorForEventsMatchingMask:(NSEventMaskKeyDown | NSEventMaskKeyUp | NSEventMaskFlagsChanged) handler:^(NSEvent *event) {
             __strong typeof(weakSelf) strongSelf = weakSelf;

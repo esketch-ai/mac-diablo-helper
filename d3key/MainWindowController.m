@@ -74,6 +74,12 @@
     NSTextField *_comboSpendCountField;
     NSTextField *_comboIntervalField;
     
+    NSButton *_actionTriggerCheckBtn;
+    D3KeyTextField *_actionTriggerKeyField;
+    NSButton *_actionTriggerSkillChecks[4];
+    NSPopUpButton *_actionTriggerRepeatPopUp;
+    NSTextField *_actionTriggerIntervalField;
+    
     // 탭 3: 단일반복키 3개 & 편의기능
     D3KeyTextField *_singleToggleFields[3];
     D3KeyTextField *_singleActionFields[3];
@@ -468,37 +474,37 @@ static NSUInteger openerRepeatCountForIndex(NSInteger index) {
     rotationTab.view = rotationView;
     
     // [초기 준비 / 스택 시퀀스] 그룹박스
-    NSBox *openerBox = [[NSBox alloc] initWithFrame:NSMakeRect(15, 250, 835, 315)];
+    NSBox *openerBox = [[NSBox alloc] initWithFrame:NSMakeRect(15, 285, 835, 280)];
     openerBox.title = D3Loc(@"box_opener");
     [rotationView addSubview:openerBox];
     
     _openerCheckBtn = [NSButton checkboxWithTitle:D3Loc(@"btn_opener_autorun") target:self action:@selector(checkboxClicked:)];
-    _openerCheckBtn.frame = NSMakeRect(15, 260, 270, 24);
+    _openerCheckBtn.frame = NSMakeRect(15, 228, 270, 24);
     _openerCheckBtn.font = [NSFont boldSystemFontOfSize:12];
     [openerBox.contentView addSubview:_openerCheckBtn];
     
-    [openerBox.contentView addSubview:[self labelWithText:D3Loc(@"label_opener_trigger") frame:NSMakeRect(295, 262, 110, 20) bold:NO]];
-    _openerTriggerKeyField = [[D3KeyTextField alloc] initWithFrame:NSMakeRect(410, 260, 110, 24)];
+    [openerBox.contentView addSubview:[self labelWithText:D3Loc(@"label_opener_trigger") frame:NSMakeRect(295, 230, 110, 20) bold:NO]];
+    _openerTriggerKeyField = [[D3KeyTextField alloc] initWithFrame:NSMakeRect(410, 228, 110, 24)];
     _openerTriggerKeyField.alignment = NSTextAlignmentCenter;
     _openerTriggerKeyField.allowMouseLeft = NO;
     _openerTriggerKeyField.delegate = self;
     [openerBox.contentView addSubview:_openerTriggerKeyField];
     
-    _openerTestBtn = [[NSButton alloc] initWithFrame:NSMakeRect(530, 258, 150, 26)];
+    _openerTestBtn = [[NSButton alloc] initWithFrame:NSMakeRect(530, 226, 150, 26)];
     _openerTestBtn.title = D3Loc(@"btn_opener_test");
     _openerTestBtn.bezelStyle = NSBezelStyleRounded;
     _openerTestBtn.target = self;
     _openerTestBtn.action = @selector(runOpenerTest:);
     [openerBox.contentView addSubview:_openerTestBtn];
     
-    [openerBox.contentView addSubview:[self labelWithText:D3Loc(@"col_step") frame:NSMakeRect(20, 228, 50, 18) bold:YES]];
-    [openerBox.contentView addSubview:[self labelWithText:D3Loc(@"col_opener_key") frame:NSMakeRect(85, 228, 70, 18) bold:YES]];
-    [openerBox.contentView addSubview:[self labelWithText:D3Loc(@"col_opener_delay") frame:NSMakeRect(195, 228, 70, 18) bold:YES]];
-    [openerBox.contentView addSubview:[self labelWithText:D3Loc(@"col_opener_repeat") frame:NSMakeRect(300, 228, 75, 18) bold:YES]];
-    [openerBox.contentView addSubview:[self labelWithText:D3Loc(@"col_opener_desc") frame:NSMakeRect(410, 228, 200, 18) bold:YES]];
+    [openerBox.contentView addSubview:[self labelWithText:D3Loc(@"col_step") frame:NSMakeRect(20, 200, 50, 18) bold:YES]];
+    [openerBox.contentView addSubview:[self labelWithText:D3Loc(@"col_opener_key") frame:NSMakeRect(85, 200, 70, 18) bold:YES]];
+    [openerBox.contentView addSubview:[self labelWithText:D3Loc(@"col_opener_delay") frame:NSMakeRect(195, 200, 70, 18) bold:YES]];
+    [openerBox.contentView addSubview:[self labelWithText:D3Loc(@"col_opener_repeat") frame:NSMakeRect(300, 200, 75, 18) bold:YES]];
+    [openerBox.contentView addSubview:[self labelWithText:D3Loc(@"col_opener_desc") frame:NSMakeRect(410, 200, 200, 18) bold:YES]];
     
     for (int i = 0; i < 5; i++) {
-        CGFloat y = 195 - (i * 36);
+        CGFloat y = 170 - (i * 32);
         [openerBox.contentView addSubview:[self labelWithText:D3LocFormat(@"label_step_row", i + 1) frame:NSMakeRect(15, y, 55, 20) bold:NO]];
         
         _openerKeyFields[i] = [[D3KeyTextField alloc] initWithFrame:NSMakeRect(75, y, 95, 24)];
@@ -532,17 +538,17 @@ static NSUInteger openerRepeatCountForIndex(NSInteger index) {
     [openerBox.contentView addSubview:openerNote];
     
     // [연계 콤보 사이클 (Generator -> Spender)] 그룹박스
-    NSBox *comboBox = [[NSBox alloc] initWithFrame:NSMakeRect(15, 10, 835, 225)];
+    NSBox *comboBox = [[NSBox alloc] initWithFrame:NSMakeRect(15, 145, 835, 132)];
     comboBox.title = D3Loc(@"box_combo");
     [rotationView addSubview:comboBox];
     
     _comboCheckBtn = [NSButton checkboxWithTitle:D3Loc(@"btn_combo_enable") target:self action:@selector(checkboxClicked:)];
-    _comboCheckBtn.frame = NSMakeRect(15, 168, 620, 24);
+    _comboCheckBtn.frame = NSMakeRect(15, 84, 620, 24);
     _comboCheckBtn.font = [NSFont boldSystemFontOfSize:12];
     [comboBox.contentView addSubview:_comboCheckBtn];
     
     // 생성기 & 소모기 행
-    CGFloat comboY1 = 125;
+    CGFloat comboY1 = 48;
     [comboBox.contentView addSubview:[self labelWithText:D3Loc(@"label_combo_gen") frame:NSMakeRect(15, comboY1, 115, 20) bold:NO]];
     _comboGenKeyField = [[D3KeyTextField alloc] initWithFrame:NSMakeRect(135, comboY1, 95, 24)];
     _comboGenKeyField.alignment = NSTextAlignmentCenter;
@@ -572,7 +578,7 @@ static NSUInteger openerRepeatCountForIndex(NSInteger index) {
     [comboBox.contentView addSubview:[self labelWithText:D3Loc(@"unit_times") frame:NSMakeRect(710, comboY1, 30, 20) bold:NO]];
     
     // 발동 간격 행
-    CGFloat comboY2 = 80;
+    CGFloat comboY2 = 12;
     [comboBox.contentView addSubview:[self labelWithText:D3Loc(@"label_combo_interval") frame:NSMakeRect(15, comboY2, 75, 20) bold:NO]];
     _comboIntervalField = [[NSTextField alloc] initWithFrame:NSMakeRect(95, comboY2, 60, 24)];
     _comboIntervalField.alignment = NSTextAlignmentRight;
@@ -580,10 +586,55 @@ static NSUInteger openerRepeatCountForIndex(NSInteger index) {
     [comboBox.contentView addSubview:_comboIntervalField];
     [comboBox.contentView addSubview:[self labelWithText:D3Loc(@"unit_ms") frame:NSMakeRect(160, comboY2, 25, 20) bold:NO]];
     
-    NSTextField *comboNote = [self labelWithText:D3Loc(@"combo_note") frame:NSMakeRect(15, 12, 800, 48) bold:NO];
+    NSTextField *comboNote = [self labelWithText:D3Loc(@"combo_note") frame:NSMakeRect(195, 8, 620, 32) bold:NO];
     comboNote.textColor = [NSColor secondaryLabelColor];
-    comboNote.font = [NSFont systemFontOfSize:11];
+    comboNote.font = [NSFont systemFontOfSize:10.5];
     [comboBox.contentView addSubview:comboNote];
+    
+    // [액션 연동 실행 (트리거 버튼 -> 기술 1~4 자동 반복)] 그룹박스
+    NSBox *actionTriggerBox = [[NSBox alloc] initWithFrame:NSMakeRect(15, 10, 835, 128)];
+    actionTriggerBox.title = D3Loc(@"box_action_trigger");
+    [rotationView addSubview:actionTriggerBox];
+    
+    _actionTriggerCheckBtn = [NSButton checkboxWithTitle:D3Loc(@"btn_action_trigger_enable") target:self action:@selector(checkboxClicked:)];
+    _actionTriggerCheckBtn.frame = NSMakeRect(15, 78, 175, 24);
+    _actionTriggerCheckBtn.font = [NSFont boldSystemFontOfSize:12];
+    [actionTriggerBox.contentView addSubview:_actionTriggerCheckBtn];
+    
+    [actionTriggerBox.contentView addSubview:[self labelWithText:D3Loc(@"label_action_trigger_key") frame:NSMakeRect(200, 80, 85, 20) bold:NO]];
+    _actionTriggerKeyField = [[D3KeyTextField alloc] initWithFrame:NSMakeRect(290, 78, 110, 24)];
+    _actionTriggerKeyField.alignment = NSTextAlignmentCenter;
+    _actionTriggerKeyField.allowMouseLeft = NO;
+    _actionTriggerKeyField.delegate = self;
+    [actionTriggerBox.contentView addSubview:_actionTriggerKeyField];
+    
+    [actionTriggerBox.contentView addSubview:[self labelWithText:D3Loc(@"label_action_trigger_repeat") frame:NSMakeRect(420, 80, 68, 20) bold:NO]];
+    _actionTriggerRepeatPopUp = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(492, 77, 85, 26) pullsDown:NO];
+    for (int rep = 1; rep <= 10; rep++) {
+        [_actionTriggerRepeatPopUp addItemWithTitle:D3LocFormat(@"opener_repeat_times", rep)];
+    }
+    _actionTriggerRepeatPopUp.target = self;
+    _actionTriggerRepeatPopUp.action = @selector(checkboxClicked:);
+    [actionTriggerBox.contentView addSubview:_actionTriggerRepeatPopUp];
+    
+    [actionTriggerBox.contentView addSubview:[self labelWithText:D3Loc(@"label_action_trigger_interval") frame:NSMakeRect(595, 80, 42, 20) bold:NO]];
+    _actionTriggerIntervalField = [[NSTextField alloc] initWithFrame:NSMakeRect(640, 78, 60, 24)];
+    _actionTriggerIntervalField.alignment = NSTextAlignmentRight;
+    _actionTriggerIntervalField.delegate = self;
+    [actionTriggerBox.contentView addSubview:_actionTriggerIntervalField];
+    [actionTriggerBox.contentView addSubview:[self labelWithText:D3Loc(@"unit_ms") frame:NSMakeRect(705, 80, 25, 20) bold:NO]];
+    
+    [actionTriggerBox.contentView addSubview:[self labelWithText:D3Loc(@"label_action_trigger_skills") frame:NSMakeRect(15, 44, 130, 20) bold:NO]];
+    for (int i = 0; i < 4; i++) {
+        _actionTriggerSkillChecks[i] = [NSButton checkboxWithTitle:D3LocFormat(@"label_skill_row", i + 1) target:self action:@selector(checkboxClicked:)];
+        _actionTriggerSkillChecks[i].frame = NSMakeRect(155 + (i * 95), 42, 85, 24);
+        [actionTriggerBox.contentView addSubview:_actionTriggerSkillChecks[i]];
+    }
+    
+    NSTextField *actionTriggerNote = [self labelWithText:D3Loc(@"action_trigger_note") frame:NSMakeRect(15, 10, 800, 20) bold:NO];
+    actionTriggerNote.textColor = [NSColor secondaryLabelColor];
+    actionTriggerNote.font = [NSFont systemFontOfSize:11];
+    [actionTriggerBox.contentView addSubview:actionTriggerNote];
     
     [tabView addTabViewItem:rotationTab];
     
@@ -779,6 +830,18 @@ static NSUInteger openerRepeatCountForIndex(NSInteger index) {
     _comboSpendCountField.stringValue = [NSString stringWithFormat:@"%lu", (unsigned long)config.comboSpenderCount];
     _comboIntervalField.stringValue = [NSString stringWithFormat:@"%lu", (unsigned long)config.comboInterval];
     
+    // 액션 연동 실행
+    _actionTriggerCheckBtn.state = config.actionTriggerEnabled ? NSControlStateValueOn : NSControlStateValueOff;
+    [_actionTriggerKeyField setInputKey:config.actionTriggerKey];
+    for (int i = 0; i < 4; i++) {
+        _actionTriggerSkillChecks[i].state = [config actionTriggerSkillSelectedAtIndex:(i + 1)] ? NSControlStateValueOn : NSControlStateValueOff;
+    }
+    NSInteger atRepIdx = (NSInteger)config.actionTriggerRepeatCount - 1;
+    if (atRepIdx < 0) atRepIdx = 0;
+    if (atRepIdx > 9) atRepIdx = 9;
+    [_actionTriggerRepeatPopUp selectItemAtIndex:atRepIdx];
+    _actionTriggerIntervalField.stringValue = [NSString stringWithFormat:@"%lu", (unsigned long)(config.actionTriggerIntervalMs >= 20 ? config.actionTriggerIntervalMs : 100)];
+    
     // 단일반복키 1 ~ 3
     for (int i = 0; i < 3; i++) {
         NSInteger slot = i + 1;
@@ -893,6 +956,16 @@ static NSUInteger openerRepeatCountForIndex(NSInteger index) {
     config.comboSpenderKey = _comboSpendKeyField.inputKey ?: [D3InputKey emptyKey];
     config.comboSpenderCount = [self parseDelayString:_comboSpendCountField.stringValue defaultVal:1];
     config.comboInterval = [self parseDelayString:_comboIntervalField.stringValue defaultVal:150];
+    
+    // 액션 연동 실행
+    config.actionTriggerEnabled = (_actionTriggerCheckBtn.state == NSControlStateValueOn);
+    config.actionTriggerKey = _actionTriggerKeyField.inputKey ?: [D3InputKey emptyKey];
+    for (int i = 0; i < 4; i++) {
+        [config setActionTriggerSkillSelected:(_actionTriggerSkillChecks[i].state == NSControlStateValueOn) atIndex:(i + 1)];
+    }
+    NSInteger atSelected = _actionTriggerRepeatPopUp.indexOfSelectedItem;
+    config.actionTriggerRepeatCount = (atSelected >= 0 && atSelected < 10) ? (NSUInteger)(atSelected + 1) : 1;
+    config.actionTriggerIntervalMs = [self parseDelayString:_actionTriggerIntervalField.stringValue defaultVal:100];
     
     // 단일반복키 1 ~ 3 (지연시간은 사용자가 입력한 값 유지, 빈칸 시 0)
     config.singleRepeatToggle1 = _singleToggleFields[0].inputKey ?: [D3InputKey emptyKey];

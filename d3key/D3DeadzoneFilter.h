@@ -11,6 +11,7 @@
 @interface D3DeadzoneFilter : NSObject
 
 + (BOOL)isCursorInUIDeadzone:(NSString *)resolutionMode;
++ (BOOL)isPoint:(CGPoint)cursorLoc inUIDeadzoneForScreenBounds:(CGRect)screenBounds resolutionMode:(NSString *)resolutionMode;
 + (NSArray<NSString *> *)supportedResolutions;
 
 @end

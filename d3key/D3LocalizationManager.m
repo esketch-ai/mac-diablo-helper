@@ -195,6 +195,13 @@ NSString * const kD3SelectedLanguageKey = @"kD3SelectedLanguageKey";
         @"unit_times": @"회",
         @"label_combo_interval": @"발동 간격:",
         @"combo_note": @"* 원리: 생성기(평타)를 N회 타격해 스택/자원을 쌓고 소모기(핵심기)를 M회 발동하는 사이클을 자동 반복합니다.\n* 예: 도적의 경우 기본 기술 3회로 콤보 포인트를 쌓고 핵심 기술 1회로 소모하는 3:1 사이클을 무한 반복합니다.",
+        @"box_action_trigger": @"액션 연동 실행 (버튼 클릭 시 선택 기술 자동 반복)",
+        @"btn_action_trigger_enable": @"액션 연동 활성화",
+        @"label_action_trigger_key": @"트리거 버튼:",
+        @"label_action_trigger_repeat": @"실행 횟수:",
+        @"label_action_trigger_interval": @"간격:",
+        @"label_action_trigger_skills": @"연동할 기술 (1~4):",
+        @"action_trigger_note": @"* 예: 마우스 우클릭을 누르면 체크된 기술(1~4번 중 선택)이 지정한 횟수(1~10회)만큼 반드시 실행됩니다.",
         
         // Tab 3: Single Repeat & Utility
         @"box_single": @"단일반복키 (누르고 있으면 헬퍼 상태와 상관없이 즉시 반복)",
@@ -212,7 +219,7 @@ NSString * const kD3SelectedLanguageKey = @"kD3SelectedLanguageKey";
         @"btn_antidist_enable": @"방해금지 모드 활성화 (기술칸 좌클릭 시 게임 UI 클릭 방지)",
         @"btn_sound_feedback": @"시작 / 종료 시 효과음 재생 (Tink / Pop)",
         @"label_resolution": @"대상 게임 해상도:",
-        @"antidist_note": @"* 원리 및 효과: 기술칸에 마우스 왼쪽키(Mouse Left)를 지정했을 때 마우스 커서가 하단 스킬바, 체력/자원 구슬, 미니맵 영역에 있으면 클릭 매크로가 실행되지 않도록 안전하게 건너뜁니다.",
+        @"antidist_note": @"* 원리 및 효과: 기술칸에 마우스 왼쪽키(Mouse Left)를 지정했을 때 마우스 커서가 하단 스킬바, 체력/자원 구슬, 미니맵, 좌측 파티원 목록 영역에 있으면 클릭 매크로가 실행되지 않도록 안전하게 건너뜁니다.",
         
         // Google Sheet Hub Window
         @"sheet_win_title": @"DM_Helper - 🌐 구글 시트 프리셋 공유 센터 (Google Sheets Hub)",
@@ -362,6 +369,13 @@ NSString * const kD3SelectedLanguageKey = @"kD3SelectedLanguageKey";
         @"unit_times": @"times",
         @"label_combo_interval": @"Interval:",
         @"combo_note": @"* Concept: Automatically alternates between attacking N times with generator to build stacks, and M times with spender.\n* Example: Rogue repeats a 3:1 cycle of 3 basic puncture hits to build combo points, followed by 1 twisting blades spend.",
+        @"box_action_trigger": @"Action Trigger (Auto-cast Selected Skills on Button Click)",
+        @"btn_action_trigger_enable": @"Enable Action Trigger",
+        @"label_action_trigger_key": @"Trigger Button:",
+        @"label_action_trigger_repeat": @"Repeats:",
+        @"label_action_trigger_interval": @"Interval:",
+        @"label_action_trigger_skills": @"Linked Skills (1~4):",
+        @"action_trigger_note": @"* Example: Pressing Mouse Right guarantees the checked skills (from slots 1~4) fire for the chosen count (1~10 times).",
         
         // Tab 3: Single Repeat & Utility
         @"box_single": @"Single Repeat Keys (Instant repeat while held)",
@@ -379,7 +393,7 @@ NSString * const kD3SelectedLanguageKey = @"kD3SelectedLanguageKey";
         @"btn_antidist_enable": @"Enable Anti-Disturbance (Skip click if cursor is on game UI)",
         @"btn_sound_feedback": @"Play sound effects on Start / Stop (Tink / Pop)",
         @"label_resolution": @"Game Resolution:",
-        @"antidist_note": @"* Concept: When Mouse Left is assigned to a skill, clicks are safely skipped if the cursor hovers over the bottom skillbar, health/resource orbs, or minimap.",
+        @"antidist_note": @"* Concept: When Mouse Left is assigned to a skill, clicks are safely skipped if the cursor hovers over the bottom skillbar, health/resource orbs, minimap, or left party list.",
         
         // Google Sheet Hub Window
         @"sheet_win_title": @"DM_Helper - 🌐 Google Sheets Preset Hub",

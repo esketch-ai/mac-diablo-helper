@@ -23,6 +23,10 @@ static NSString * const kD3EngineStateChangedNotification = @"d3enginestatechang
 
 static const int64_t kD3SyntheticEventMagicTag = 0xD3D4A;
 
+#ifdef DEBUG
 #define NSLog(...) NSLog(__VA_ARGS__)
+#else
+#define NSLog(...) do {} while (0)
+#endif
 
 #endif /* const_h */

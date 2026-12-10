@@ -25,6 +25,7 @@ public readonly record struct InputEvent(InputKey Key, bool IsDown, bool IsRepea
 public sealed class InputHookService : IDisposable
 {
     private const int LowLevelTimeoutMs = 1000;
+    private const int MaxBufferedEvents = 1024;
 
     private readonly HashSet<InputKey> _pressed = new();
     private readonly object _pressedGate = new();
@@ -280,7 +281,11 @@ public sealed class InputHookService : IDisposable
             return;
         }
 
-        lock (_eventGate) _events.Enqueue(evt);
+        lock (_eventGate)
+        {
+            if (_events.Count >= MaxBufferedEvents) _events.Dequeue();
+            _events.Enqueue(evt);
+        }
         EventReceived?.Invoke(evt);
     }
 

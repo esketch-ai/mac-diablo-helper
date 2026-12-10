@@ -10,6 +10,9 @@
 
 @interface D3EventPoster : NSObject
 
++ (pid_t)frontmostPid;
++ (BOOL)isSelfFrontmost;
+
 + (void)postInputKey:(D3InputKey *)inputKey targetPid:(pid_t)targetPid;
 
 + (void)postKeyDown:(D3InputKey *)inputKey;

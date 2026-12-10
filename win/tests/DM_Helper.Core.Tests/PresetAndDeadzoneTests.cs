@@ -62,6 +62,17 @@ public class PresetAndDeadzoneTests
     }
 
     [Fact]
+    public void PartyListAreaIsDead()
+    {
+        // Top left party frames (within 16% width, 45% height).
+        Assert.True(DeadzoneFilter.Evaluate((150, 200), "1920 x 1080 (FHD)", Fhd));
+        // Just to the right of the party list is playable.
+        Assert.False(DeadzoneFilter.Evaluate((360, 200), "1920 x 1080 (FHD)", Fhd));
+        // Below the party list is playable.
+        Assert.False(DeadzoneFilter.Evaluate((150, 600), "1920 x 1080 (FHD)", Fhd));
+    }
+
+    [Fact]
     public void ScreenCentreIsLive()
     {
         Assert.False(DeadzoneFilter.Evaluate((960, 540), "1920 x 1080 (FHD)", Fhd));

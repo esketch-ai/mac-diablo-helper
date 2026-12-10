@@ -269,11 +269,6 @@
     [[NSNotificationCenter defaultCenter] addObserverForName:kD3LanguageChangedNotification object:nil queue:[NSOperationQueue mainQueue] usingBlock:^(NSNotification * note) {
         [self updateStatusMenu];
     }];
-    
-    [[NSNotificationCenter defaultCenter] addObserverForName:kD3EngineStateChangedNotification object:nil queue:[NSOperationQueue mainQueue] usingBlock:^(NSNotification * note) {
-        BOOL isRunning = [[note.userInfo objectForKey:@"isRunning"] boolValue];
-        [self handleEngineStateChanged:isRunning];
-    }];
 }
 
 - (void)handleEngineStateChanged:(BOOL)isRunning {

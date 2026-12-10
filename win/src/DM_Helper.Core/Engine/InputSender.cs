@@ -14,9 +14,11 @@ namespace DM_Helper.Core.Engine;
 public sealed class InputSender : IDisposable
 {
     private readonly ConcurrentQueue<Action> _queue = new();
+    private readonly SemaphoreSlim _signal = new(0);
     private readonly Thread _thread;
     private volatile bool _running;
     private volatile bool _draining;
+    private int _disposed;
 
     /// <summary>Actions dropped because the queue exceeded <see cref="MaxQueueDepth"/>.</summary>
     public long DroppedCount { get; private set; }
@@ -50,6 +52,8 @@ public sealed class InputSender : IDisposable
     /// <summary>Queues a fire-and-forget input action.</summary>
     public void Enqueue(Action action)
     {
+        if (!_running || Volatile.Read(ref _disposed) != 0) return;
+
         if (_queue.Count >= MaxQueueDepth)
         {
             DroppedCount++;
@@ -57,6 +61,13 @@ public sealed class InputSender : IDisposable
         }
 
         _queue.Enqueue(action);
+        try
+        {
+            _signal.Release();
+        }
+        catch (ObjectDisposedException)
+        {
+        }
     }
 
     /// <summary>Queues a complete key press (down, hold, up).</summary>
@@ -112,15 +123,32 @@ public sealed class InputSender : IDisposable
             }
             else
             {
-                Thread.Sleep(1);
+                try
+                {
+                    _signal.Wait();
+                }
+                catch (ObjectDisposedException)
+                {
+                    break;
+                }
             }
         }
     }
 
     public void Dispose()
     {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
         _draining = false;
+        var wasRunning = _running;
         _running = false;
-        _thread.Join(500);
+        try
+        {
+            _signal.Release();
+        }
+        catch (ObjectDisposedException)
+        {
+        }
+        if (wasRunning) _thread.Join(500);
+        _signal.Dispose();
     }
 }

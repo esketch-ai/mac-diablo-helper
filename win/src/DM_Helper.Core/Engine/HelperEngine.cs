@@ -288,6 +288,11 @@ public sealed class HelperEngine : IDisposable
 
     private bool _speedModActive;
 
+    private bool ShouldSkipForDeadzone(InputKey key) =>
+        _config.AntiDisturbanceEnabled &&
+        key.Type == InputType.MouseButton && key.MouseButton == MouseButton.Left &&
+        DeadzoneFilter.IsCursorInUiDeadzone(_config.SelectedResolution);
+
     private void FireSkillSlot(int slot)
     {
         if (!IsRunning) return;
@@ -300,10 +305,8 @@ public sealed class HelperEngine : IDisposable
 
         var key = _config.SkillKey(slot);
 
-        // Anti-disturbance: skip a left click that would land on the action bar or minimap.
-        if (_config.AntiDisturbanceEnabled &&
-            key.Type == InputType.MouseButton && key.MouseButton == MouseButton.Left &&
-            DeadzoneFilter.IsCursorInUiDeadzone(_config.SelectedResolution))
+        // Anti-disturbance: skip a left click that would land on the action bar, minimap, or party list.
+        if (ShouldSkipForDeadzone(key))
         {
             return;
         }
@@ -320,7 +323,8 @@ public sealed class HelperEngine : IDisposable
 
         if (_comboPhase == 0)
         {
-            if (!_config.ComboGeneratorKey.IsEmpty) Post(_config.ComboGeneratorKey);
+            if (!_config.ComboGeneratorKey.IsEmpty && !ShouldSkipForDeadzone(_config.ComboGeneratorKey))
+                Post(_config.ComboGeneratorKey);
             _comboCount++;
             if (_comboCount >= Math.Max(_config.ComboGeneratorCount, 1))
             {
@@ -330,7 +334,8 @@ public sealed class HelperEngine : IDisposable
         }
         else
         {
-            if (!_config.ComboSpenderKey.IsEmpty) Post(_config.ComboSpenderKey);
+            if (!_config.ComboSpenderKey.IsEmpty && !ShouldSkipForDeadzone(_config.ComboSpenderKey))
+                Post(_config.ComboSpenderKey);
             _comboCount++;
             if (_comboCount >= Math.Max(_config.ComboSpenderCount, 1))
             {
@@ -382,7 +387,10 @@ public sealed class HelperEngine : IDisposable
         if (actionKey.IsEmpty || delay == 0) return;
 
         delay = Math.Max(delay, 10);
-        _singleHandles[index] = _timer.Schedule(() => Post(actionKey), delay, delay);
+        _singleHandles[index] = _timer.Schedule(() =>
+        {
+            if (!ShouldSkipForDeadzone(actionKey)) Post(actionKey);
+        }, delay, delay);
     }
 
     private void StopSingleRepeat(int index)
@@ -596,7 +604,7 @@ public sealed class HelperEngine : IDisposable
             {
                 // Fire once now, then push the timer a full period out so the press is
                 // not immediately repeated into a burst.
-                Post(key);
+                if (!ShouldSkipForDeadzone(key)) Post(key);
                 var period = AdjustedDelay(_config.SkillDelay(s));
                 _timer.Reschedule(_skillHandles[s], period);
             }

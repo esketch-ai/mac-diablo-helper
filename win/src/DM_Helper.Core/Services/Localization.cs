@@ -208,7 +208,7 @@ public sealed class Localization
         ["btn_antidist_enable"] = ("방해금지 모드 활성화 (기술칸 좌클릭 시 게임 UI 클릭 방지)", "Enable Anti-Disturbance (Skip click if cursor is on game UI)"),
         ["btn_sound_feedback"] = ("시작 / 종료 시 효과음 재생 (Tink / Pop)", "Play sound effects on Start / Stop (Tink / Pop)"),
         ["label_resolution"] = ("대상 게임 해상도:", "Game Resolution:"),
-        ["antidist_note"] = ("* 원리 및 효과: 기술칸에 마우스 왼쪽키(Mouse Left)를 지정했을 때 마우스 커서가 하단 스킬바, 체력/자원 구슬, 미니맵 영역에 있으면 클릭 매크로가 실행되지 않도록 안전하게 건너뜁니다.", "* Concept: When Mouse Left is assigned to a skill, clicks are safely skipped if the cursor hovers over the bottom skillbar, health/resource orbs, or minimap."),
+        ["antidist_note"] = ("* 원리 및 효과: 기술칸에 마우스 왼쪽키(Mouse Left)를 지정했을 때 마우스 커서가 하단 스킬바, 체력/자원 구슬, 미니맵, 좌측 파티원 목록 영역에 있으면 클릭 매크로가 실행되지 않도록 안전하게 건너뜁니다.", "* Concept: When Mouse Left is assigned to a skill, clicks are safely skipped if the cursor hovers over the bottom skillbar, health/resource orbs, minimap, or left party list."),
         ["sheet_win_title"] = ("DM_Helper - 🌐 구글 시트 프리셋 공유 센터 (Google Sheets Hub)", "DM_Helper - 🌐 Google Sheets Preset Hub"),
         ["sheet_header_title"] = ("🌐 구글 시트 프리셋 공유 센터", "🌐 Google Sheets Preset Hub"),
         ["sheet_header_sub"] = ("유저별 · 시즌별 · 직업/빌드별 공인 및 유저 커뮤니티 세팅을 원클릭으로 공유하고 가져오기", "Share and import official & community builds by user, season, and class in one click"),
@@ -268,7 +268,7 @@ public sealed class Localization
         // Authored here so the table stays the single source of truth for UI copy.
         ["box_options"] = ("편의기능", "Quality of life"),
         ["box_single_repeat"] = ("단일반복키 (독립 반복)", "Single-repeat keys"),
-        ["hint_deadzone"] = ("커서가 스킬바나 미니맵 위에 있을 때 좌클릭 기술 발송을 막습니다.", "Suppresses a left-click skill when the cursor sits over the action bar or minimap."),
+        ["hint_deadzone"] = ("커서가 스킬바, 미니맵, 좌측 파티원 목록 위에 있을 때 좌클릭 기술 발송을 막습니다.", "Suppresses a left-click skill when the cursor sits over the action bar, minimap, or left party list."),
         ["hint_quest"] = ("NPC 대화 중 누르고 있으면 모든 스킬이 멈춥니다.", "Holding it during dialogue pauses every skill."),
         ["hint_speed"] = ("신단 획득 시 누르면 전체 주기가 조절됩니다. 음수는 빠르게, 양수는 느리게.", "Press after a time gift to shift the whole rotation. Negative is faster, positive is slower."),
         ["hint_start_stop"] = ("시작/종료 키를 같게 두면 토글로 동작합니다. 창이 활성화된 상태에서는 키가 전송되지 않습니다.", "Sharing one key for start and stop makes it a toggle. No keys are sent while this app has focus."),

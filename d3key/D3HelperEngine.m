@@ -33,6 +33,10 @@
     
     // 오프너 시퀀스 세대 식별자
     uint64_t _openerGeneration;
+    
+    // 액션 연동 실행 상태 (트리거 버튼 -> 선택 기술 1~10회 보장 실행)
+    BOOL _actionTriggerRunning;
+    uint64_t _actionTriggerGeneration;
 }
 
 @property (nonatomic, assign, readwrite) BOOL isRunning;
@@ -71,6 +75,8 @@
         _comboPhase = 0;
         _comboCurrentCount = 0;
         _openerGeneration = 0;
+        _actionTriggerRunning = NO;
+        _actionTriggerGeneration = 0;
         
         for (int i = 0; i < 8; i++) {
             _skillTimers[i] = NULL;
@@ -93,6 +99,10 @@
 - (void)updateConfig:(D3KeyConfig *)newConfig {
     dispatch_async(_engineQueue, ^{
         self.config = newConfig;
+        if (!newConfig.actionTriggerEnabled && self->_actionTriggerRunning) {
+            self->_actionTriggerGeneration++;
+            self->_actionTriggerRunning = NO;
+        }
         if (self.isRunning && !self.isOpenerRunning) {
             [self restartSkillTimersLocked];
         }
@@ -246,6 +256,15 @@
     [self runOpenerRepeatAtIndex:0 repeatCount:step.repeatCount forStep:step stepIndex:stepIndex steps:steps generation:generation];
 }
 
+- (void)refreshTargetPidFromCache {
+    if (![D3EventPoster isSelfFrontmost]) {
+        pid_t frontPid = [D3EventPoster frontmostPid];
+        if (frontPid > 0) {
+            self.targetPid = frontPid;
+        }
+    }
+}
+
 - (void)runOpenerRepeatAtIndex:(NSUInteger)repeatIdx repeatCount:(NSUInteger)totalRepeats forStep:(D3OpenerStep *)step stepIndex:(NSUInteger)stepIndex steps:(NSArray<D3OpenerStep *> *)steps generation:(uint64_t)generation {
     if (!self.isRunning || generation != _openerGeneration) {
         self.isOpenerRunning = NO;
@@ -253,10 +272,7 @@
         return;
     }
     
-    NSRunningApplication *front = [[NSWorkspace sharedWorkspace] frontmostApplication];
-    if (front && front.processIdentifier != [NSRunningApplication currentApplication].processIdentifier) {
-        self.targetPid = front.processIdentifier;
-    }
+    [self refreshTargetPidFromCache];
     
     NSLog(@"[D3HelperEngine] Opener step %lu (%@) repeat %lu/%lu key=%@", (unsigned long)(stepIndex + 1), step.stepDescription, (unsigned long)(repeatIdx + 1), (unsigned long)totalRepeats, [step.inputKey displayString]);
     [D3EventPoster postInputKey:step.inputKey targetPid:self.targetPid];
@@ -317,10 +333,7 @@
     [self stopAllSkillTimersLocked];
     if (!self.isRunning || !self.config) return;
     
-    NSRunningApplication *front = [[NSWorkspace sharedWorkspace] frontmostApplication];
-    if (front && front.processIdentifier != [NSRunningApplication currentApplication].processIdentifier) {
-        self.targetPid = front.processIdentifier;
-    }
+    [self refreshTargetPidFromCache];
     
     // 1. 일반 8개 스킬 슬롯 타이머 또는 홀드 모드 가동
     for (int i = 0; i < 8; i++) {
@@ -342,16 +355,17 @@
         
         if (delayMs == 0) continue;
         
-        // 시간조절키가 활성화되어 있으면 딜레이 보정
+        // 시간조절키가 활성화되어 있으면 딜레이 보정 (최소 10ms 하한으로 1000Hz 타이머 폭주 방지)
         if (_speedModActive && self.config.speedModOffset != 0) {
             NSInteger adjusted = (NSInteger)delayMs + self.config.speedModOffset;
             if (adjusted < 10) adjusted = 10;
             delayMs = (NSUInteger)adjusted;
         }
+        if (delayMs < 10) delayMs = 10;
         
         uint64_t intervalNs = (uint64_t)delayMs * NSEC_PER_MSEC;
         dispatch_source_t timer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, _engineQueue);
-        dispatch_source_set_timer(timer, dispatch_time(DISPATCH_TIME_NOW, 0), intervalNs, 1 * NSEC_PER_MSEC);
+        dispatch_source_set_timer(timer, dispatch_time(DISPATCH_TIME_NOW, 0), intervalNs, 5 * NSEC_PER_MSEC);
         
         __weak typeof(self) weakSelf = self;
         int slotIndex = i;
@@ -371,7 +385,7 @@
         
         uint64_t intervalNs = (uint64_t)intervalMs * NSEC_PER_MSEC;
         dispatch_source_t timer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, _engineQueue);
-        dispatch_source_set_timer(timer, dispatch_time(DISPATCH_TIME_NOW, 0), intervalNs, 1 * NSEC_PER_MSEC);
+        dispatch_source_set_timer(timer, dispatch_time(DISPATCH_TIME_NOW, 0), intervalNs, 5 * NSEC_PER_MSEC);
         
         __weak typeof(self) weakSelf = self;
         dispatch_source_set_event_handler(timer, ^{
@@ -382,6 +396,14 @@
     }
 }
 
+- (BOOL)shouldSkipForUIDeadzone:(D3InputKey *)key {
+    if (!self.config || !self.config.antiDisturbanceEnabled) return NO;
+    if (key.type == D3InputTypeMouseButton && key.mouseButton == kCGMouseButtonLeft) {
+        return [D3DeadzoneFilter isCursorInUIDeadzone:self.config.selectedResolution];
+    }
+    return NO;
+}
+
 - (void)fireComboStepLocked {
     if (!self.isRunning || !self.config || !self.config.comboEnabled) return;
     if (_questActive) return;
@@ -389,13 +411,10 @@
     BOOL anySpecialActive = (_specialActive[0] || _specialActive[1] || _specialActive[2]);
     if (anySpecialActive) return;
     
-    NSRunningApplication *front = [[NSWorkspace sharedWorkspace] frontmostApplication];
-    if (front && front.processIdentifier != [NSRunningApplication currentApplication].processIdentifier) {
-        self.targetPid = front.processIdentifier;
-    }
+    [self refreshTargetPidFromCache];
     
     if (_comboPhase == 0) {
-        if (![self.config.comboGeneratorKey isEmpty]) {
+        if (![self.config.comboGeneratorKey isEmpty] && ![self shouldSkipForUIDeadzone:self.config.comboGeneratorKey]) {
             [D3EventPoster postInputKey:self.config.comboGeneratorKey targetPid:self.targetPid];
         }
         _comboCurrentCount++;
@@ -404,7 +423,7 @@
             _comboCurrentCount = 0;
         }
     } else {
-        if (![self.config.comboSpenderKey isEmpty]) {
+        if (![self.config.comboSpenderKey isEmpty] && ![self shouldSkipForUIDeadzone:self.config.comboSpenderKey]) {
             [D3EventPoster postInputKey:self.config.comboSpenderKey targetPid:self.targetPid];
         }
         _comboCurrentCount++;
@@ -430,24 +449,18 @@
         return;
     }
     
-    // 3. 타깃 PID 동적 갱신 (전면 앱 전환 시 즉시 반영)
-    NSRunningApplication *front = [[NSWorkspace sharedWorkspace] frontmostApplication];
-    if (front && front.processIdentifier != [NSRunningApplication currentApplication].processIdentifier) {
-        self.targetPid = front.processIdentifier;
-    }
+    // 3. 타깃 PID 캐시 갱신 (IPC 없이 O(1) 조회)
+    [self refreshTargetPidFromCache];
     
     // 4. 발송
     D3InputKey *key = [self.config skillInputKeyAtIndex:(slotIndex + 1)];
     
-    // 방해금지 모드: 좌클릭일 때 커서가 하단 UI 영역에 있으면 의도치 않은 UI 오픈 방지를 위해 발송 건너뜀
-    if (key.type == D3InputTypeMouseButton && key.mouseButton == kCGMouseButtonLeft) {
-        if (self.config.antiDisturbanceEnabled && [D3DeadzoneFilter isCursorInUIDeadzone:self.config.selectedResolution]) {
-            return;
-        }
+    // 방해금지 모드: 좌클릭일 때 커서가 하단 UI / 미니맵 / 좌측 파티원 목록 영역에 있으면 발송 건너뜀
+    if ([self shouldSkipForUIDeadzone:key]) {
+        return;
     }
     
     _lastFireTime[slotIndex] = mach_absolute_time();
-    NSLog(@"[D3HelperEngine] Firing slot %d: key=%@ to targetPid=%d", slotIndex + 1, [key displayString], self.targetPid);
     [D3EventPoster postInputKey:key targetPid:self.targetPid];
 }
 
@@ -465,22 +478,17 @@
     
     _singleActiveKey[index] = key;
     
-    // 타깃 앱 확인
-    pid_t targetPid = self.targetPid;
-    if (targetPid == 0) {
-        targetPid = [[NSWorkspace sharedWorkspace] frontmostApplication].processIdentifier;
-    }
-    
     uint64_t intervalNs = (uint64_t)delayMs * NSEC_PER_MSEC;
     dispatch_source_t timer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, _engineQueue);
-    dispatch_source_set_timer(timer, dispatch_time(DISPATCH_TIME_NOW, 0), intervalNs, 1 * NSEC_PER_MSEC);
+    dispatch_source_set_timer(timer, dispatch_time(DISPATCH_TIME_NOW, 0), intervalNs, 5 * NSEC_PER_MSEC);
     
     __weak typeof(self) weakSelf = self;
-    pid_t tPid = targetPid;
     dispatch_source_set_event_handler(timer, ^{
         __strong typeof(weakSelf) strongSelf = weakSelf;
         if (!strongSelf) return;
-        [D3EventPoster postInputKey:actionKey targetPid:tPid];
+        [strongSelf refreshTargetPidFromCache];
+        if ([strongSelf shouldSkipForUIDeadzone:actionKey]) return;
+        [D3EventPoster postInputKey:actionKey targetPid:strongSelf.targetPid];
     });
     
     _singleTimers[index] = timer;
@@ -493,6 +501,64 @@
         _singleTimers[index] = NULL;
     }
     _singleActiveKey[index] = nil;
+}
+
+#pragma mark Action Trigger Execution
+
+- (void)startActionTriggerLocked {
+    if (!self.config || !self.config.actionTriggerEnabled || _actionTriggerRunning) return;
+    
+    NSMutableArray<D3InputKey *> *selectedKeys = [NSMutableArray array];
+    for (int slot = 1; slot <= 4; slot++) {
+        if ([self.config actionTriggerSkillSelectedAtIndex:slot]) {
+            D3InputKey *k = [self.config skillInputKeyAtIndex:slot];
+            if (k && ![k isEmpty]) {
+                [selectedKeys addObject:k];
+            }
+        }
+    }
+    if (selectedKeys.count == 0) return;
+    
+    NSUInteger repeatCount = self.config.actionTriggerRepeatCount;
+    if (repeatCount < 1) repeatCount = 1;
+    if (repeatCount > 10) repeatCount = 10;
+    
+    NSUInteger intervalMs = self.config.actionTriggerIntervalMs;
+    if (intervalMs < 20) intervalMs = 100;
+    
+    _actionTriggerRunning = YES;
+    _actionTriggerGeneration++;
+    uint64_t gen = _actionTriggerGeneration;
+    
+    [self runActionTriggerRoundLocked:0 total:repeatCount keys:[selectedKeys copy] intervalMs:intervalMs generation:gen];
+}
+
+- (void)runActionTriggerRoundLocked:(NSUInteger)roundIdx total:(NSUInteger)total keys:(NSArray<D3InputKey *> *)keys intervalMs:(NSUInteger)intervalMs generation:(uint64_t)generation {
+    if (generation != _actionTriggerGeneration) {
+        _actionTriggerRunning = NO;
+        return;
+    }
+    
+    [self refreshTargetPidFromCache];
+    
+    for (D3InputKey *k in keys) {
+        if (![self shouldSkipForUIDeadzone:k]) {
+            [D3EventPoster postInputKey:k targetPid:self.targetPid];
+        }
+    }
+    
+    NSUInteger nextRound = roundIdx + 1;
+    if (nextRound >= total) {
+        _actionTriggerRunning = NO;
+        return;
+    }
+    
+    __weak typeof(self) weakSelf = self;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)intervalMs * NSEC_PER_MSEC), _engineQueue, ^{
+        __strong typeof(weakSelf) strongSelf = weakSelf;
+        if (!strongSelf) return;
+        [strongSelf runActionTriggerRoundLocked:nextRound total:total keys:keys intervalMs:intervalMs generation:generation];
+    });
 }
 
 #pragma mark D3EventTapListener
@@ -510,8 +576,6 @@
 }
 
 - (void)handleInputEventLocked:(D3InputKey *)inputKey isDown:(BOOL)isDown isRepeat:(BOOL)isRepeat {
-    NSLog(@"[D3HelperEngine] Input: key=%@ (code=%d, type=%d) isDown=%d isRepeat=%d (running=%d)", [inputKey displayString], (int)inputKey.keyCode, (int)inputKey.type, isDown, isRepeat, self.isRunning);
-    
     // 1. 단일반복키 (1~3): 메인 헬퍼 활성 여부와 무관하게 동작
     for (int i = 0; i < 3; i++) {
         D3InputKey *toggleKey = [self.config singleRepeatToggleAtIndex:(i + 1)];
@@ -535,6 +599,15 @@
             } else {
                 [self stopSingleRepeatLocked:i];
             }
+        }
+    }
+    
+    // 1-B. 액션 연동 실행 (트리거 버튼 클릭 시 선택된 기술 1~4번을 지정 횟수만큼 반드시 실행)
+    if (self.config.actionTriggerEnabled &&
+        ![self.config.actionTriggerKey isEmpty] &&
+        [self.config.actionTriggerKey isEqualToInputKey:inputKey]) {
+        if (isDown && !isRepeat && !_actionTriggerRunning) {
+            [self startActionTriggerLocked];
         }
     }
     
@@ -634,7 +707,7 @@
                     for (int s = 0; s < 8; s++) {
                         if ([self.config skillCheckAtIndex:(s + 1)] && ![self.config skillHoldAtIndex:(s + 1)]) {
                             D3InputKey *sKey = [self.config skillInputKeyAtIndex:(s + 1)];
-                            if (![sKey isEmpty]) {
+                            if (![sKey isEmpty] && ![self shouldSkipForUIDeadzone:sKey]) {
                                 [D3EventPoster postInputKey:sKey targetPid:self.targetPid];
                             }
                             if (_skillTimers[s]) {
@@ -645,7 +718,7 @@
                                     delayMs = (NSUInteger)adjusted;
                                 }
                                 uint64_t intervalNs = (uint64_t)delayMs * NSEC_PER_MSEC;
-                                dispatch_source_set_timer(_skillTimers[s], dispatch_time(DISPATCH_TIME_NOW, intervalNs), intervalNs, 1 * NSEC_PER_MSEC);
+                                dispatch_source_set_timer(_skillTimers[s], dispatch_time(DISPATCH_TIME_NOW, intervalNs), intervalNs, 5 * NSEC_PER_MSEC);
                             }
                         }
                     }
@@ -660,7 +733,7 @@
                                 delayMs = (NSUInteger)adjusted;
                             }
                             uint64_t intervalNs = (uint64_t)delayMs * NSEC_PER_MSEC;
-                            dispatch_source_set_timer(_skillTimers[s], dispatch_time(DISPATCH_TIME_NOW, intervalNs), intervalNs, 1 * NSEC_PER_MSEC);
+                            dispatch_source_set_timer(_skillTimers[s], dispatch_time(DISPATCH_TIME_NOW, intervalNs), intervalNs, 5 * NSEC_PER_MSEC);
                         }
                     }
                 }

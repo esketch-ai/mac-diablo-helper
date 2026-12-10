@@ -83,6 +83,7 @@ public sealed class PreciseTimer : IDisposable
             var entry = new Entry(action, periodMs, due);
             _entries[handle] = entry;
             _queue.Enqueue((due, handle, entry.Generation), due);
+            Monitor.Pulse(_gate);
         }
 
         return handle;
@@ -117,6 +118,7 @@ public sealed class PreciseTimer : IDisposable
             entry.Generation++;
             entry.Due = NowMs + Math.Max(delayMs, 0);
             _queue.Enqueue((entry.Due, handle, entry.Generation), entry.Due);
+            Monitor.Pulse(_gate);
         }
     }
 
@@ -132,7 +134,11 @@ public sealed class PreciseTimer : IDisposable
     public void Dispose()
     {
         CancelAll();
-        _running = false;
+        lock (_gate)
+        {
+            _running = false;
+            Monitor.PulseAll(_gate);
+        }
     }
 
     private long NowMs => (long)_clock.Elapsed.TotalMilliseconds;
@@ -151,7 +157,9 @@ public sealed class PreciseTimer : IDisposable
             {
                 if (_entries.Count == 0)
                 {
-                    sleepMs = IdleSleepMs;
+                    if (_running) Monitor.Wait(_gate);
+                    spin = new SpinWait();
+                    continue;
                 }
                 else if (_queue.TryPeek(out var head, out _) && head.Due <= NowMs)
                 {

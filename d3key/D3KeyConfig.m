@@ -75,6 +75,13 @@
         _comboSpenderCount = 1;
         _comboInterval = 150;
         
+        // 11. 액션 연동 실행 초기화
+        _actionTriggerEnabled = NO;
+        _actionTriggerKey = [D3InputKey emptyKey];
+        _actionTriggerSkillMask = 0;
+        _actionTriggerRepeatCount = 1;
+        _actionTriggerIntervalMs = 100;
+        
         _specialKey1 = [D3InputKey emptyKey];
         _specialKey2 = [D3InputKey emptyKey];
         _specialKey3 = [D3InputKey emptyKey];
@@ -572,6 +579,12 @@
     dict[@"comboSpenderCount"] = @(self.comboSpenderCount);
     dict[@"comboInterval"] = @(self.comboInterval);
     
+    dict[@"actionTriggerEnabled"] = @(self.actionTriggerEnabled);
+    dict[@"actionTriggerKey"] = [self.actionTriggerKey toDictionary];
+    dict[@"actionTriggerSkillMask"] = @(self.actionTriggerSkillMask);
+    dict[@"actionTriggerRepeatCount"] = @(self.actionTriggerRepeatCount);
+    dict[@"actionTriggerIntervalMs"] = @(self.actionTriggerIntervalMs);
+    
     return dict;
 }
 
@@ -680,6 +693,14 @@
     config.comboInterval = interval ? [interval unsignedIntegerValue] : 150;
     if (config.comboInterval == 0) config.comboInterval = 150;
     
+    config.actionTriggerEnabled = [dict[@"actionTriggerEnabled"] boolValue];
+    config.actionTriggerKey = [D3InputKey fromDictionary:dict[@"actionTriggerKey"]];
+    config.actionTriggerSkillMask = [dict[@"actionTriggerSkillMask"] unsignedIntegerValue] & 0x0F;
+    id atRepeat = dict[@"actionTriggerRepeatCount"];
+    config.actionTriggerRepeatCount = atRepeat ? [atRepeat unsignedIntegerValue] : 1;
+    id atInterval = dict[@"actionTriggerIntervalMs"];
+    config.actionTriggerIntervalMs = atInterval ? [atInterval unsignedIntegerValue] : 100;
+    
     // Sync legacy values
     if (config.startInputKey.type == D3InputTypeKeyboard) {
         config.startKey = config.startInputKey.keyCode;
@@ -760,6 +781,33 @@
     if (self.comboGeneratorCount == 0) self.comboGeneratorCount = 3;
     if (self.comboSpenderCount == 0) self.comboSpenderCount = 1;
     if (self.comboInterval == 0) self.comboInterval = 150;
+    
+    // 5. 액션 연동 실행 값 보정
+    if (self.actionTriggerKey == nil) {
+        self.actionTriggerKey = [D3InputKey emptyKey];
+    } else if ((self.actionTriggerKey.type == D3InputTypeMouseButton && self.actionTriggerKey.mouseButton == kCGMouseButtonLeft) ||
+               (self.actionTriggerKey.type == D3InputTypeKeyboard && (self.actionTriggerKey.keyCode == 55 || self.actionTriggerKey.keyCode == 54 || self.actionTriggerKey.keyCode == 63))) {
+        self.actionTriggerKey = [D3InputKey emptyKey];
+    }
+    self.actionTriggerSkillMask &= 0x0F;
+    if (self.actionTriggerRepeatCount < 1) self.actionTriggerRepeatCount = 1;
+    if (self.actionTriggerRepeatCount > 10) self.actionTriggerRepeatCount = 10;
+    if (self.actionTriggerIntervalMs < 20) self.actionTriggerIntervalMs = 100;
+}
+
+- (BOOL)actionTriggerSkillSelectedAtIndex:(NSInteger)index {
+    if (index < 1 || index > 4) return NO;
+    return (self.actionTriggerSkillMask & (1UL << (index - 1))) != 0;
+}
+
+- (void)setActionTriggerSkillSelected:(BOOL)selected atIndex:(NSInteger)index {
+    if (index < 1 || index > 4) return;
+    NSUInteger bit = (1UL << (index - 1));
+    if (selected) {
+        self.actionTriggerSkillMask |= bit;
+    } else {
+        self.actionTriggerSkillMask &= ~bit;
+    }
 }
 
 #pragma mark NSCoding
@@ -846,6 +894,11 @@
     [aCoder encodeObject:self.comboSpenderKey forKey:@"comboSpenderKey"];
     [aCoder encodeInteger:self.comboSpenderCount forKey:@"comboSpenderCount"];
     [aCoder encodeInteger:self.comboInterval forKey:@"comboInterval"];
+    [aCoder encodeBool:self.actionTriggerEnabled forKey:@"actionTriggerEnabled"];
+    [aCoder encodeObject:self.actionTriggerKey forKey:@"actionTriggerKey"];
+    [aCoder encodeInteger:self.actionTriggerSkillMask forKey:@"actionTriggerSkillMask"];
+    [aCoder encodeInteger:self.actionTriggerRepeatCount forKey:@"actionTriggerRepeatCount"];
+    [aCoder encodeInteger:self.actionTriggerIntervalMs forKey:@"actionTriggerIntervalMs"];
     
     // Legacy fields
     [aCoder encodeInteger:self.startKey forKey:@"startKey"];
@@ -979,6 +1032,14 @@
         if (self.comboSpenderCount == 0) self.comboSpenderCount = 1;
         self.comboInterval = [aDecoder decodeIntegerForKey:@"comboInterval"];
         if (self.comboInterval == 0) self.comboInterval = 150;
+        
+        self.actionTriggerEnabled = [aDecoder decodeBoolForKey:@"actionTriggerEnabled"];
+        self.actionTriggerKey = [aDecoder decodeObjectForKey:@"actionTriggerKey"] ?: [D3InputKey emptyKey];
+        self.actionTriggerSkillMask = (NSUInteger)[aDecoder decodeIntegerForKey:@"actionTriggerSkillMask"] & 0x0F;
+        self.actionTriggerRepeatCount = (NSUInteger)[aDecoder decodeIntegerForKey:@"actionTriggerRepeatCount"];
+        if (self.actionTriggerRepeatCount < 1 || self.actionTriggerRepeatCount > 10) self.actionTriggerRepeatCount = 1;
+        self.actionTriggerIntervalMs = (NSUInteger)[aDecoder decodeIntegerForKey:@"actionTriggerIntervalMs"];
+        if (self.actionTriggerIntervalMs < 20) self.actionTriggerIntervalMs = 100;
         
         // Legacy fallback
         if (isV2) {
