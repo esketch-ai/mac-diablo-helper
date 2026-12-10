@@ -68,6 +68,7 @@ public class HelperEngineTests
         c.StartInputKey = InputKey.FromKey(Vk.F9);
         c.StopInputKey = InputKey.FromKey(Vk.F10);
         c.OpenerEnabled = false;
+        c.AntiDisturbanceEnabled = false;
         for (var i = 0; i < 8; i++)
         {
             c.SkillChecks[i] = false;

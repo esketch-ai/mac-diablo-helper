@@ -28,15 +28,11 @@ public static class DeadzoneFilter
     /// </summary>
     internal static MonitorRect? MonitorOverride;
 
-    public static bool IsCursorInUiDeadzone(string? resolutionMode) => Evaluate(Cursor(), resolutionMode);
-
-    private static (int X, int Y) Cursor()
+    public static bool IsCursorInUiDeadzone(string? resolutionMode)
     {
-        if (CursorOverride is { } c) return c;
-
-        if (!OperatingSystem.IsWindows()) return (0, 0);
-
-        return NativeMethods.GetCursorPos(out var pt) ? (pt.X, pt.Y) : (0, 0);
+        if (CursorOverride is { } c) return Evaluate(c, resolutionMode);
+        if (!OperatingSystem.IsWindows()) return false;
+        return NativeMethods.GetCursorPos(out var pt) && Evaluate((pt.X, pt.Y), resolutionMode);
     }
 
     /// <summary>Pure form of the check, exposed so it can be tested without a real cursor.</summary>
