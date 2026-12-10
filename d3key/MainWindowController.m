@@ -76,7 +76,7 @@
     
     NSButton *_actionTriggerCheckBtn;
     D3KeyTextField *_actionTriggerKeyField;
-    NSButton *_actionTriggerSkillChecks[4];
+    D3KeyTextField *_actionTriggerActionKeyFields[4];
     NSPopUpButton *_actionTriggerRepeatPopUp;
     NSTextField *_actionTriggerIntervalField;
     
@@ -624,11 +624,14 @@ static NSUInteger openerRepeatCountForIndex(NSInteger index) {
     [actionTriggerBox.contentView addSubview:_actionTriggerIntervalField];
     [actionTriggerBox.contentView addSubview:[self labelWithText:D3Loc(@"unit_ms") frame:NSMakeRect(705, 80, 25, 20) bold:NO]];
     
-    [actionTriggerBox.contentView addSubview:[self labelWithText:D3Loc(@"label_action_trigger_skills") frame:NSMakeRect(15, 44, 130, 20) bold:NO]];
+    [actionTriggerBox.contentView addSubview:[self labelWithText:D3Loc(@"label_action_trigger_skills") frame:NSMakeRect(15, 44, 138, 20) bold:NO]];
     for (int i = 0; i < 4; i++) {
-        _actionTriggerSkillChecks[i] = [NSButton checkboxWithTitle:D3LocFormat(@"label_skill_row", i + 1) target:self action:@selector(checkboxClicked:)];
-        _actionTriggerSkillChecks[i].frame = NSMakeRect(155 + (i * 95), 42, 85, 24);
-        [actionTriggerBox.contentView addSubview:_actionTriggerSkillChecks[i]];
+        CGFloat x = 158 + (i * 160);
+        [actionTriggerBox.contentView addSubview:[self labelWithText:D3LocFormat(@"label_action_trigger_key_slot", i + 1) frame:NSMakeRect(x, 44, 34, 20) bold:NO]];
+        _actionTriggerActionKeyFields[i] = [[D3KeyTextField alloc] initWithFrame:NSMakeRect(x + 36, 42, 112, 24)];
+        _actionTriggerActionKeyFields[i].alignment = NSTextAlignmentCenter;
+        _actionTriggerActionKeyFields[i].delegate = self;
+        [actionTriggerBox.contentView addSubview:_actionTriggerActionKeyFields[i]];
     }
     
     NSTextField *actionTriggerNote = [self labelWithText:D3Loc(@"action_trigger_note") frame:NSMakeRect(15, 10, 800, 20) bold:NO];
@@ -834,7 +837,7 @@ static NSUInteger openerRepeatCountForIndex(NSInteger index) {
     _actionTriggerCheckBtn.state = config.actionTriggerEnabled ? NSControlStateValueOn : NSControlStateValueOff;
     [_actionTriggerKeyField setInputKey:config.actionTriggerKey];
     for (int i = 0; i < 4; i++) {
-        _actionTriggerSkillChecks[i].state = [config actionTriggerSkillSelectedAtIndex:(i + 1)] ? NSControlStateValueOn : NSControlStateValueOff;
+        [_actionTriggerActionKeyFields[i] setInputKey:[config actionTriggerActionKeyAtIndex:(i + 1)]];
     }
     NSInteger atRepIdx = (NSInteger)config.actionTriggerRepeatCount - 1;
     if (atRepIdx < 0) atRepIdx = 0;
@@ -961,7 +964,7 @@ static NSUInteger openerRepeatCountForIndex(NSInteger index) {
     config.actionTriggerEnabled = (_actionTriggerCheckBtn.state == NSControlStateValueOn);
     config.actionTriggerKey = _actionTriggerKeyField.inputKey ?: [D3InputKey emptyKey];
     for (int i = 0; i < 4; i++) {
-        [config setActionTriggerSkillSelected:(_actionTriggerSkillChecks[i].state == NSControlStateValueOn) atIndex:(i + 1)];
+        [config setActionTriggerActionKey:(_actionTriggerActionKeyFields[i].inputKey ?: [D3InputKey emptyKey]) atIndex:(i + 1)];
     }
     NSInteger atSelected = _actionTriggerRepeatPopUp.indexOfSelectedItem;
     config.actionTriggerRepeatCount = (atSelected >= 0 && atSelected < 10) ? (NSUInteger)(atSelected + 1) : 1;

@@ -510,11 +510,9 @@
     
     NSMutableArray<D3InputKey *> *selectedKeys = [NSMutableArray array];
     for (int slot = 1; slot <= 4; slot++) {
-        if ([self.config actionTriggerSkillSelectedAtIndex:slot]) {
-            D3InputKey *k = [self.config skillInputKeyAtIndex:slot];
-            if (k && ![k isEmpty]) {
-                [selectedKeys addObject:k];
-            }
+        D3InputKey *k = [self.config actionTriggerActionKeyAtIndex:slot];
+        if (k && ![k isEmpty]) {
+            [selectedKeys addObject:k];
         }
     }
     if (selectedKeys.count == 0) return;

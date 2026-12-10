@@ -78,6 +78,10 @@
         // 11. 액션 연동 실행 초기화
         _actionTriggerEnabled = NO;
         _actionTriggerKey = [D3InputKey emptyKey];
+        _actionTriggerActionKeys = [NSMutableArray array];
+        for (int i = 0; i < 4; i++) {
+            [_actionTriggerActionKeys addObject:[D3InputKey emptyKey]];
+        }
         _actionTriggerSkillMask = 0;
         _actionTriggerRepeatCount = 1;
         _actionTriggerIntervalMs = 100;
@@ -581,6 +585,11 @@
     
     dict[@"actionTriggerEnabled"] = @(self.actionTriggerEnabled);
     dict[@"actionTriggerKey"] = [self.actionTriggerKey toDictionary];
+    NSMutableArray *atKeysArray = [NSMutableArray array];
+    for (int i = 1; i <= 4; i++) {
+        [atKeysArray addObject:[[self actionTriggerActionKeyAtIndex:i] toDictionary]];
+    }
+    dict[@"actionTriggerActionKeys"] = atKeysArray;
     dict[@"actionTriggerSkillMask"] = @(self.actionTriggerSkillMask);
     dict[@"actionTriggerRepeatCount"] = @(self.actionTriggerRepeatCount);
     dict[@"actionTriggerIntervalMs"] = @(self.actionTriggerIntervalMs);
@@ -696,6 +705,19 @@
     config.actionTriggerEnabled = [dict[@"actionTriggerEnabled"] boolValue];
     config.actionTriggerKey = [D3InputKey fromDictionary:dict[@"actionTriggerKey"]];
     config.actionTriggerSkillMask = [dict[@"actionTriggerSkillMask"] unsignedIntegerValue] & 0x0F;
+    NSArray *atKeysArr = dict[@"actionTriggerActionKeys"];
+    if ([atKeysArr isKindOfClass:[NSArray class]]) {
+        for (NSUInteger i = 0; i < atKeysArr.count && i < 4; i++) {
+            [config setActionTriggerActionKey:[D3InputKey fromDictionary:atKeysArr[i]] atIndex:(NSInteger)(i + 1)];
+        }
+    } else if (config.actionTriggerSkillMask != 0) {
+        // 이전 v1.5.2 체크박스 설정 자동 마이그레이션
+        for (int slot = 1; slot <= 4; slot++) {
+            if ([config actionTriggerSkillSelectedAtIndex:slot]) {
+                [config setActionTriggerActionKey:[config skillInputKeyAtIndex:slot] atIndex:slot];
+            }
+        }
+    }
     id atRepeat = dict[@"actionTriggerRepeatCount"];
     config.actionTriggerRepeatCount = atRepeat ? [atRepeat unsignedIntegerValue] : 1;
     id atInterval = dict[@"actionTriggerIntervalMs"];
@@ -790,9 +812,40 @@
         self.actionTriggerKey = [D3InputKey emptyKey];
     }
     self.actionTriggerSkillMask &= 0x0F;
+    if (self.actionTriggerActionKeys == nil) {
+        self.actionTriggerActionKeys = [NSMutableArray array];
+    }
+    while (self.actionTriggerActionKeys.count < 4) {
+        [self.actionTriggerActionKeys addObject:[D3InputKey emptyKey]];
+    }
+    for (int i = 0; i < 4; i++) {
+        D3InputKey *k = self.actionTriggerActionKeys[i];
+        if (![k isKindOfClass:[D3InputKey class]] ||
+            (k.type == D3InputTypeKeyboard && (k.keyCode == 55 || k.keyCode == 54 || k.keyCode == 63))) {
+            self.actionTriggerActionKeys[i] = [D3InputKey emptyKey];
+        }
+    }
     if (self.actionTriggerRepeatCount < 1) self.actionTriggerRepeatCount = 1;
     if (self.actionTriggerRepeatCount > 10) self.actionTriggerRepeatCount = 10;
     if (self.actionTriggerIntervalMs < 20) self.actionTriggerIntervalMs = 100;
+}
+
+- (D3InputKey *)actionTriggerActionKeyAtIndex:(NSInteger)index {
+    if (index < 1 || index > 4 || self.actionTriggerActionKeys.count < (NSUInteger)index) {
+        return [D3InputKey emptyKey];
+    }
+    return self.actionTriggerActionKeys[index - 1] ?: [D3InputKey emptyKey];
+}
+
+- (void)setActionTriggerActionKey:(D3InputKey *)key atIndex:(NSInteger)index {
+    if (index < 1 || index > 4) return;
+    if (self.actionTriggerActionKeys == nil) {
+        self.actionTriggerActionKeys = [NSMutableArray array];
+    }
+    while (self.actionTriggerActionKeys.count < 4) {
+        [self.actionTriggerActionKeys addObject:[D3InputKey emptyKey]];
+    }
+    self.actionTriggerActionKeys[index - 1] = key ?: [D3InputKey emptyKey];
 }
 
 - (BOOL)actionTriggerSkillSelectedAtIndex:(NSInteger)index {
@@ -896,6 +949,7 @@
     [aCoder encodeInteger:self.comboInterval forKey:@"comboInterval"];
     [aCoder encodeBool:self.actionTriggerEnabled forKey:@"actionTriggerEnabled"];
     [aCoder encodeObject:self.actionTriggerKey forKey:@"actionTriggerKey"];
+    [aCoder encodeObject:self.actionTriggerActionKeys forKey:@"actionTriggerActionKeys"];
     [aCoder encodeInteger:self.actionTriggerSkillMask forKey:@"actionTriggerSkillMask"];
     [aCoder encodeInteger:self.actionTriggerRepeatCount forKey:@"actionTriggerRepeatCount"];
     [aCoder encodeInteger:self.actionTriggerIntervalMs forKey:@"actionTriggerIntervalMs"];
@@ -1036,6 +1090,14 @@
         self.actionTriggerEnabled = [aDecoder decodeBoolForKey:@"actionTriggerEnabled"];
         self.actionTriggerKey = [aDecoder decodeObjectForKey:@"actionTriggerKey"] ?: [D3InputKey emptyKey];
         self.actionTriggerSkillMask = (NSUInteger)[aDecoder decodeIntegerForKey:@"actionTriggerSkillMask"] & 0x0F;
+        NSArray *decodedAtKeys = [aDecoder decodeObjectForKey:@"actionTriggerActionKeys"];
+        self.actionTriggerActionKeys = [NSMutableArray array];
+        if ([decodedAtKeys isKindOfClass:[NSArray class]]) {
+            [self.actionTriggerActionKeys addObjectsFromArray:decodedAtKeys];
+        }
+        while (self.actionTriggerActionKeys.count < 4) {
+            [self.actionTriggerActionKeys addObject:[D3InputKey emptyKey]];
+        }
         self.actionTriggerRepeatCount = (NSUInteger)[aDecoder decodeIntegerForKey:@"actionTriggerRepeatCount"];
         if (self.actionTriggerRepeatCount < 1 || self.actionTriggerRepeatCount > 10) self.actionTriggerRepeatCount = 1;
         self.actionTriggerIntervalMs = (NSUInteger)[aDecoder decodeIntegerForKey:@"actionTriggerIntervalMs"];

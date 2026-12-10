@@ -200,8 +200,9 @@ NSString * const kD3SelectedLanguageKey = @"kD3SelectedLanguageKey";
         @"label_action_trigger_key": @"트리거 버튼:",
         @"label_action_trigger_repeat": @"실행 횟수:",
         @"label_action_trigger_interval": @"간격:",
-        @"label_action_trigger_skills": @"연동할 기술 (1~4):",
-        @"action_trigger_note": @"* 예: 마우스 우클릭을 누르면 체크된 기술(1~4번 중 선택)이 지정한 횟수(1~10회)만큼 반드시 실행됩니다.",
+        @"label_action_trigger_skills": @"실행할 키 (최대 4개):",
+        @"label_action_trigger_key_slot": @"키 %d",
+        @"action_trigger_note": @"* 예: 마우스 우클릭을 누르면 지정한 키(1~4, F1, F2 등 모든 키보드/마우스)가 선택한 횟수(1~10회)만큼 반드시 실행됩니다.",
         
         // Tab 3: Single Repeat & Utility
         @"box_single": @"단일반복키 (누르고 있으면 헬퍼 상태와 상관없이 즉시 반복)",
@@ -374,8 +375,9 @@ NSString * const kD3SelectedLanguageKey = @"kD3SelectedLanguageKey";
         @"label_action_trigger_key": @"Trigger Button:",
         @"label_action_trigger_repeat": @"Repeats:",
         @"label_action_trigger_interval": @"Interval:",
-        @"label_action_trigger_skills": @"Linked Skills (1~4):",
-        @"action_trigger_note": @"* Example: Pressing Mouse Right guarantees the checked skills (from slots 1~4) fire for the chosen count (1~10 times).",
+        @"label_action_trigger_skills": @"Action Keys (up to 4):",
+        @"label_action_trigger_key_slot": @"Key %d",
+        @"action_trigger_note": @"* Example: Pressing Mouse Right guarantees the bound keys (1~4, F1, F2, or any key/mouse) fire for the chosen count (1~10 times).",
         
         // Tab 3: Single Repeat & Utility
         @"box_single": @"Single Repeat Keys (Instant repeat while held)",

@@ -669,10 +669,10 @@
     D3KeyConfig *config = [D3KeyConfig defaultKeyConfig];
     config.actionTriggerEnabled = YES;
     config.actionTriggerKey = [D3InputKey keyWithMouseButton:kCGMouseButtonRight];
-    [config setActionTriggerSkillSelected:NO atIndex:1];
-    [config setActionTriggerSkillSelected:YES atIndex:2];
-    [config setActionTriggerSkillSelected:YES atIndex:3];
-    [config setActionTriggerSkillSelected:NO atIndex:4];
+    [config setActionTriggerActionKey:[D3InputKey keyWithKeyCode:kVK_F1] atIndex:1];
+    [config setActionTriggerActionKey:[D3InputKey keyWithKeyCode:kVK_F2] atIndex:2];
+    [config setActionTriggerActionKey:[D3InputKey keyWithKeyCode:kVK_ANSI_2] atIndex:3];
+    [config setActionTriggerActionKey:[D3InputKey emptyKey] atIndex:4];
     config.actionTriggerRepeatCount = 7;
     config.actionTriggerIntervalMs = 80;
     
@@ -681,10 +681,10 @@
     D3KeyConfig *restored = [D3KeyConfig fromDictionary:dict];
     XCTAssertTrue(restored.actionTriggerEnabled);
     XCTAssertTrue([restored.actionTriggerKey isEqualToInputKey:[D3InputKey keyWithMouseButton:kCGMouseButtonRight]]);
-    XCTAssertFalse([restored actionTriggerSkillSelectedAtIndex:1]);
-    XCTAssertTrue([restored actionTriggerSkillSelectedAtIndex:2]);
-    XCTAssertTrue([restored actionTriggerSkillSelectedAtIndex:3]);
-    XCTAssertFalse([restored actionTriggerSkillSelectedAtIndex:4]);
+    XCTAssertTrue([[restored actionTriggerActionKeyAtIndex:1] isEqualToInputKey:[D3InputKey keyWithKeyCode:kVK_F1]]);
+    XCTAssertTrue([[restored actionTriggerActionKeyAtIndex:2] isEqualToInputKey:[D3InputKey keyWithKeyCode:kVK_F2]]);
+    XCTAssertTrue([[restored actionTriggerActionKeyAtIndex:3] isEqualToInputKey:[D3InputKey keyWithKeyCode:kVK_ANSI_2]]);
+    XCTAssertTrue([[restored actionTriggerActionKeyAtIndex:4] isEmpty]);
     XCTAssertEqual(restored.actionTriggerRepeatCount, (NSUInteger)7);
     XCTAssertEqual(restored.actionTriggerIntervalMs, (NSUInteger)80);
     
@@ -704,10 +704,10 @@
     D3KeyConfig *readBack = [controller getFieldValues];
     XCTAssertTrue(readBack.actionTriggerEnabled);
     XCTAssertTrue([readBack.actionTriggerKey isEqualToInputKey:[D3InputKey keyWithMouseButton:kCGMouseButtonRight]]);
-    XCTAssertFalse([readBack actionTriggerSkillSelectedAtIndex:1]);
-    XCTAssertTrue([readBack actionTriggerSkillSelectedAtIndex:2]);
-    XCTAssertTrue([readBack actionTriggerSkillSelectedAtIndex:3]);
-    XCTAssertFalse([readBack actionTriggerSkillSelectedAtIndex:4]);
+    XCTAssertTrue([[readBack actionTriggerActionKeyAtIndex:1] isEqualToInputKey:[D3InputKey keyWithKeyCode:kVK_F1]]);
+    XCTAssertTrue([[readBack actionTriggerActionKeyAtIndex:2] isEqualToInputKey:[D3InputKey keyWithKeyCode:kVK_F2]]);
+    XCTAssertTrue([[readBack actionTriggerActionKeyAtIndex:3] isEqualToInputKey:[D3InputKey keyWithKeyCode:kVK_ANSI_2]]);
+    XCTAssertTrue([[readBack actionTriggerActionKeyAtIndex:4] isEmpty]);
     XCTAssertEqual(readBack.actionTriggerRepeatCount, (NSUInteger)7);
     XCTAssertEqual(readBack.actionTriggerIntervalMs, (NSUInteger)80);
     [controller close];

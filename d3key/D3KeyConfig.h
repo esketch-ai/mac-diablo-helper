@@ -113,10 +113,11 @@
 @property (nonatomic, assign) NSUInteger comboSpenderCount;
 @property (nonatomic, assign) NSUInteger comboInterval;
 
-// 11. 액션 연동 실행 (트리거 버튼 클릭 시 선택된 기술 1~4번을 지정 횟수(1~10회)만큼 반드시 실행)
+// 11. 액션 연동 실행 (트리거 버튼 클릭 시 지정된 실행키 최대 4개를 지정 횟수(1~10회)만큼 반드시 실행)
 @property (nonatomic, assign) BOOL actionTriggerEnabled;
 @property (nonatomic, strong) D3InputKey *actionTriggerKey;
-@property (nonatomic, assign) NSUInteger actionTriggerSkillMask; // bit 0..3 = 기술 1..4
+@property (nonatomic, strong) NSMutableArray<D3InputKey *> *actionTriggerActionKeys; // 4개 슬롯 (F1, F2, 일반키, 마우스 등 자유 지정)
+@property (nonatomic, assign) NSUInteger actionTriggerSkillMask; // 레거시 호환 (bit 0..3)
 @property (nonatomic, assign) NSUInteger actionTriggerRepeatCount; // 1 ~ 10
 @property (nonatomic, assign) NSUInteger actionTriggerIntervalMs;  // ms (기본 100ms)
 
@@ -166,6 +167,8 @@
 - (D3OpenerStep *)openerStepAtIndex:(NSInteger)index;
 - (void)setOpenerStep:(D3OpenerStep *)step atIndex:(NSInteger)index;
 
+- (D3InputKey *)actionTriggerActionKeyAtIndex:(NSInteger)index;
+- (void)setActionTriggerActionKey:(D3InputKey *)key atIndex:(NSInteger)index;
 - (BOOL)actionTriggerSkillSelectedAtIndex:(NSInteger)index;
 - (void)setActionTriggerSkillSelected:(BOOL)selected atIndex:(NSInteger)index;
 
